@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Missouri Kansas FTC Analytics</title>
+    <style>
+        /* Theme: Slate & Indigo / Font: Modern Sans-Serif */
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 30px;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+        h1 { color: #312e81; margin-bottom: 5px; }
+        h2 { color: #64748b; font-weight: 400; font-size: 1.1rem; margin-top: 0; margin-bottom: 15px; }
+        h3 { color: #475569; font-weight: 600; font-size: 1rem; margin-top: 0; margin-bottom: 12px; }
+
+        .card {
+            background: white;
+            padding: 22px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 22px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-row + .control-row {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .row-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            color: #64748b;
+            min-width: 115px;
+        }
+
+        select, button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e0;
+            font-size: 14px;
+            outline: none;
+        }
+
+        select { min-width: 280px; background: white; }
+
+        button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover { background: #4338ca; transform: translateY(-1px); }
+        button:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
+
+        button.regional-btn {
+            background: #0f766e;
+        }
+        button.regional-btn:hover {
+            background: #115e59;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #6366f1;
+            font-weight: 600;
+            margin-top: 14px;
+            min-height: 20px;
+        }
+
+        /* Sortable Table Styles */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { padding: 11px 12px; border: 1px solid #e2e8f0; text-align: center; }
+        th { 
+            background: #f8fafc; 
+            font-size: 11px; 
+            text-transform: uppercase; 
+            color: #64748b; 
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        th:hover { background: #edf2f7; color: #312e81; }
+        th.sort-asc::after { content: ' ↑'; position: absolute; right: 5px; }
+        th.sort-desc::after { content: ' ↓'; position: absolute; right: 5px; }
+
+        /* Match Analysis Expandable Tabs: Final vs Projected */
+        details {
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: white;
+            overflow: hidden;
+        }
+
+        details.match-final {
+            border: 1.5px solid #cbd5e1;
+        }
+        details.match-final summary {
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        details.match-projected {
+            border: 1.5px dashed #94a3b8;
+        }
+        details.match-projected summary {
+            background: #f8fafc;
+            color: #334155;
+        }
+
+        summary {
+            padding: 14px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        summary:hover { filter: brightness(0.97); }
+
+        .badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .badge-final {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+        .badge-projected {
+            background: #e0e7ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+        }
+
+        .score-projected {
+            font-style: italic;
+            color: #475569;
+        }
+        .score-final {
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .prob-pill {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            background: #eef2ff;
+            padding: 3px 9px;
+            border-radius: 6px;
+            margin-left: 10px;
+        }
+
+        .red-val { color: #be123c; font-weight: bold; }
+        .blue-val { color: #1d4ed8; font-weight: bold; }
+        .win-indicator { background: #dcfce7; border: 1px solid #10b981 !important; font-weight: 700; }
+        .proj-win-indicator { background: #eef2ff; border: 1px dashed #6366f1 !important; font-style: italic; }
+        .meet-rank-col { background: #fdf2f2; font-weight: bold; }
+        .sub-stat { font-size: 11px; color: #64748b; font-weight: normal; display: block; margin-top: 2px; }
+
+        .footer-credit {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Missouri Kansas FTC</h1>
+    <h2>Regional Data & Performance Analysis</h2>
+
+    <div class="card">
+        <!-- Row 1: Specific Meet / Event Analysis -->
+        <div class="control-row">
+            <span class="row-label">Specific Meet</span>
+            <div>
+                <select id="eventSelect" disabled>
+                    <option value="">Loading Events...</option>
+                </select>
+            </div>
+            <button id="analyzeBtn" disabled title="Requires match schedule to be released">Analyze All Matches</button>
+            <button id="compareBtn" disabled>Compare Event Teams</button>
+        </div>
+
+        <!-- Row 2: Region-Wide Analysis -->
+        <div class="control-row">
+            <span class="row-label">Region Wide</span>
+            <button id="compareRegionBtn" class="regional-btn" disabled>Compare All Region Teams (USMOKS)</button>
+        </div>
+
+        <div id="globalStatus" class="status">Initializing...</div>
+    </div>
+
+    <div id="outputArea"></div>
+
+    <div class="footer-credit">
+        <span class="credit-text">Created by S. Neeman with Gemini ♊</span>
+    </div>
+
+<script>
+    // =========================================================================
+    // MANUAL SEASON UPDATE: Change this integer year for future FTC seasons
+    // (Note: FTCScout uses the starting year of the season, e.g., 2026 for 2026-2027)
+    // =========================================================================
+    const CURRENT_SEASON = 2026;
+    // =========================================================================
+
+    const API_BASE = "https://api.ftcscout.org/rest/v1";
+    const GRAPHQL_URL = "https://api.ftcscout.org/graphql";
+    const REGION = "USMOKS";
+    
+    const eventSelect = document.getElementById('eventSelect');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const compareBtn = document.getElementById('compareBtn');
+    const compareRegionBtn = document.getElementById('compareRegionBtn');
+    const globalStatus = document.getElementById('globalStatus');
+    const outputArea = document.getElementById('outputArea');
+
+    let seasonEvents = [];
+    let currentEventCode = "";
+    let matches = [];
+    let eventTeamsList = []; 
+    let statsCache = new Map(); // Key: teamNumber -> enriched metrics
+    let comparisonData = [];
+    let currentSort = { key: 'meetRankOverall', asc: true };
+    let loadingTimer = null;
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    function setStatusLoading(baseText) {
+        stopStatusLoading();
+        let dots = 1;
+        globalStatus.textContent = baseText + ".";
+        loadingTimer = setInterval(() => {
+            dots = (dots % 5) + 1;
+            globalStatus.textContent = baseText + ".".repeat(dots);
+        }, 400);
+    }
+
+    function stopStatusLoading(finalText = null) {
+        if (loadingTimer) {
+            clearInterval(loadingTimer);
+            loadingTimer = null;
+        }
+        if (finalText !== null) {
+            globalStatus.textContent = finalText;
+        }
+    }
+
+    async function fetchWithRetry(url, options = {}, retries = 3) {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+            try {
+                const res = await fetch(url, options);
+                if (res.status === 429) {
+                    await sleep(600 * Math.pow(2, attempt));
+                    continue;
+                }
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) {
+                if (attempt === retries) return null;
+                await sleep(400 * (attempt + 1));
+            }
+        }
+        return null;
+    }
+
+    // Auto-load region events on startup
+    window.onload = async () => {
+        await loadSeasonEvents();
+    };
+
+    // 1. Fetch All Events in Region for CURRENT_SEASON
+    async function loadSeasonEvents() {
+        eventSelect.disabled = true;
+        compareRegionBtn.disabled = true;
+        setStatusLoading(`Fetching ${CURRENT_SEASON} ${REGION} events`);
+        
+        const data = await fetchWithRetry(`${API_BASE}/events/search/${CURRENT_SEASON}?region=${REGION}`);
+        if (!data) {
+            stopStatusLoading("Error loading regional events.");
+            return;
+        }
+
+        seasonEvents = data.sort((a, b) => a.name.localeCompare(b.name));
+        eventSelect.innerHTML = '<option value="">Select a Meet / Event...</option>';
+        seasonEvents.forEach(e => {
+            const opt = document.createElement('option');
+            opt.value = e.code;
+            opt.textContent = e.name;
+            eventSelect.appendChild(opt);
+        });
+        eventSelect.disabled = false;
+        compareRegionBtn.disabled = seasonEvents.length === 0;
+        stopStatusLoading(`Loaded ${seasonEvents.length} regional events for ${CURRENT_SEASON}. Select a meet or run regional comparison.`);
+    }
+
+    // 2. Load Selected Event Teams & Matches
+    eventSelect.onchange = async () => {
+        currentEventCode = eventSelect.value;
+        if (!currentEventCode) {
+            analyzeBtn.disabled = true;
+            compareBtn.disabled = true;
+            return;
+        }
+        
+        setStatusLoading("Fetching event teams and match schedule");
+        analyzeBtn.disabled = true;
+        compareBtn.disabled = true;
+        outputArea.innerHTML = "";
+
+        const [rawTeams, rawMatches] = await Promise.all([
+            fetchWithRetry(`${API_BASE}/events/${CURRENT_SEASON}/${currentEventCode}/teams`),
+            fetchWithRetry(`${API_BASE}/events/${CURRENT_SEASON}/${currentEventCode}/matches`)
+        ]);
+
+        if (!rawTeams) {
+            stopStatusLoading("Error loading event data.");
+            return;
+        }
+
+        matches = Array.isArray(rawMatches) ? rawMatches : [];
+        eventTeamsList = [];
+
+        rawTeams.forEach(t => {
+            const num = t.number || t.teamNumber;
+            if (!num) return;
+            eventTeamsList.push(num);
+
+            const existing = statsCache.get(num) || {};
+            const evRp = parseFloat(t.rp ?? t.stats?.rp ?? t.ranking?.rp ?? existing.currentEventRp ?? 0) || 0;
+            const resolvedName = t.team?.name || t.name || existing.name || "";
+            const resolvedCity = t.team?.city || t.city || existing.city || "";
+
+            statsCache.set(num, {
+                ...existing,
+                num,
+                name: resolvedName,
+                city: resolvedCity,
+                hasProfile: Boolean(resolvedName && resolvedName !== `Team ${num}`),
+                currentEventRp: evRp
+            });
+        });
+        eventTeamsList.sort((a, b) => a - b);
+
+        compareBtn.disabled = eventTeamsList.length === 0;
+        analyzeBtn.disabled = matches.length === 0;
+
+        stopStatusLoading(`Ready: ${eventTeamsList.length} teams found. ${matches.length > 0 ? matches.length + " matches found." : "Match schedule not yet available."}`);
+    };
+
+    function extractMetric(obj, keys) {
+        if (!obj) return null;
+        for (const k of keys) {
+            const val = obj[k];
+            if (typeof val === 'number' && !isNaN(val)) return val;
+            if (val && typeof val.value === 'number' && !isNaN(val.value)) return val.value;
+        }
+        return null;
+    }
+
+    // Bulk GraphQL query for regional search
+    async function fetchTeamsGraphQL(regionFilter) {
+        const query = `
+            query RegionalTeams($season: Int!, $region: RegionOption!) {
+                teamsSearch(region: $region, limit: 1000) {
+                    number
+                    name
+                    city
+                    state
+                    quickStats(season: $season) {
+                        tot { value rank }
+                        auto { value }
+                        dc { value }
+                        eg { value }
+                    }
+                    events(season: $season) {
+                        eventCode
+                        event { start }
+                    }
+                }
+            }
+        `;
+
+        const res = await fetchWithRetry(GRAPHQL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, variables: { season: CURRENT_SEASON, region: regionFilter } })
+        });
+
+        const list = res?.data?.teamsSearch;
+        if (Array.isArray(list)) {
+            list.forEach(t => {
+                const num = t.number;
+                const existing = statsCache.get(num) || {};
+                const qs = t.quickStats;
+                const seasonNpTot = qs?.tot?.value ?? 0;
+                const seasonNpAuto = qs?.auto?.value ?? 0;
+                const seasonNpDc = qs?.dc?.value ?? 0;
+                const seasonNpEg = qs?.eg?.value ?? 0;
+                const validEvents = Array.isArray(t.events) ? t.events : [];
+
+                statsCache.set(num, {
+                    ...existing,
+                    num,
+                    name: t.name || existing.name || `Team ${num}`,
+                    city: t.city || existing.city || '-',
+                    state: t.state || existing.state || '',
+                    hasProfile: Boolean(t.name),
+                    eventsArr: validEvents,
+                    eventsPlayed: validEvents.length,
+                    bestEventRp: existing.bestEventRp || 0,
+                    seasonNpTot,
+                    weightedNpTot: existing.hasRecencyWeight ? existing.weightedNpTot : seasonNpTot,
+                    weightedNpAuto: existing.hasRecencyWeight ? existing.weightedNpAuto : seasonNpAuto,
+                    weightedNpDc: existing.hasRecencyWeight ? existing.weightedNpDc : seasonNpDc,
+                    weightedNpEg: existing.hasRecencyWeight ? existing.weightedNpEg : seasonNpEg,
+                    sd: existing.sd || 18,
+                    worldRank: qs?.tot?.rank ?? 999999,
+                    hasBaseStats: true
+                });
+            });
+            return list.map(t => t.number);
+        }
+        return null;
+    }
+
+    // Enrich specific event teams with profile (name/city), recency stats, and event RP
+    async function enrichEventTeams(teamNumbers, targetEventCode = null) {
+        const needDetails = teamNumbers.filter(t => {
+            const entry = statsCache.get(t);
+            return !entry || !entry.hasProfile || !entry.hasRecencyWeight;
+        });
+
+        for (let i = 0; i < needDetails.length; i += 4) {
+            const chunk = needDetails.slice(i, i + 4);
+            setStatusLoading(`Syncing team profiles & event stats (${Math.min(i + 4, needDetails.length)}/${needDetails.length})`);
+            
+            await Promise.all(chunk.map(async (num) => {
+                const entry = statsCache.get(num) || { num };
+
+                const [info, quickStats, eventsArr] = await Promise.all([
+                    entry.hasProfile ? Promise.resolve(null) : fetchWithRetry(`${API_BASE}/teams/${num}`),
+                    entry.hasBaseStats ? Promise.resolve(null) : fetchWithRetry(`${API_BASE}/teams/${num}/quick-stats?season=${CURRENT_SEASON}`),
+                    entry.hasRecencyWeight ? Promise.resolve(null) : fetchWithRetry(`${API_BASE}/teams/${num}/events/${CURRENT_SEASON}`)
+                ]);
+
+                const resolvedName = info?.name || entry.name || `Team ${num}`;
+                const resolvedCity = info?.city || entry.city || '-';
+
+                const seasonNpTot = entry.seasonNpTot ?? extractMetric(quickStats, ['totalPointsNp', 'tot']) ?? 0;
+                const seasonNpAuto = entry.weightedNpAuto ?? extractMetric(quickStats, ['autoPointsNp', 'auto']) ?? 0;
+                const seasonNpDc = entry.weightedNpDc ?? extractMetric(quickStats, ['dcPointsNp', 'dc']) ?? 0;
+                const seasonNpEg = entry.weightedNpEg ?? extractMetric(quickStats, ['egPointsNp', 'eg']) ?? 0;
+                const seasonSd = quickStats?.totalPointsNp?.sd ?? quickStats?.tot?.sd ?? entry.sd ?? 18;
+
+                const validEvents = Array.isArray(eventsArr) ? eventsArr : (entry.eventsArr || []);
+                const completedEvents = validEvents
+                    .filter(e => {
+                        const s = e.stats || e;
+                        return extractMetric(s, ['totalPointsNp', 'tot']) !== null || (s.opr && extractMetric(s.opr, ['totalPointsNp', 'tot']) !== null);
+                    })
+                    .sort((a, b) => new Date(b.event?.start || b.start || 0) - new Date(a.event?.start || a.start || 0));
+
+                let weightedNpTot = seasonNpTot;
+                let weightedNpAuto = seasonNpAuto;
+                let weightedNpDc = seasonNpDc;
+                let weightedNpEg = seasonNpEg;
+                let recentSd = seasonSd;
+
+                if (completedEvents.length > 0) {
+                    const latestObj = completedEvents[0].stats || completedEvents[0];
+                    const latestOpr = latestObj.opr || latestObj;
+
+                    const recTot = extractMetric(latestOpr, ['totalPointsNp', 'tot']) ?? seasonNpTot;
+                    const recAuto = extractMetric(latestOpr, ['autoPointsNp', 'auto']) ?? seasonNpAuto;
+                    const recDc = extractMetric(latestOpr, ['dcPointsNp', 'dc']) ?? seasonNpDc;
+                    const recEg = extractMetric(latestOpr, ['egPointsNp', 'eg']) ?? seasonNpEg;
+                    recentSd = latestOpr?.totalPointsNp?.sd ?? latestOpr?.tot?.sd ?? seasonSd;
+
+                    if (seasonNpTot === 0 && recTot > 0) {
+                        weightedNpTot = recTot;
+                        weightedNpAuto = recAuto;
+                        weightedNpDc = recDc;
+                        weightedNpEg = recEg;
+                    } else {
+                        weightedNpTot = (0.7 * recTot) + (0.3 * seasonNpTot);
+                        weightedNpAuto = (0.7 * recAuto) + (0.3 * seasonNpAuto);
+                        weightedNpDc = (0.7 * recDc) + (0.3 * seasonNpDc);
+                        weightedNpEg = (0.7 * recEg) + (0.3 * seasonNpEg);
+                    }
+                }
+
+                let bestEventRp = 0;
+                let eventsPlayed = 0;
+                validEvents.forEach(e => {
+                    const rpVal = parseFloat(e.rp ?? e.rankingPoints ?? e.avgRP ?? e.ranking?.rp ?? e.stats?.rp ?? e.rank?.rp ?? 0) || 0;
+                    if (rpVal > 0 || e.stats) {
+                        eventsPlayed++;
+                        if (rpVal > bestEventRp) bestEventRp = rpVal;
+                    }
+                });
+
+                statsCache.set(num, {
+                    ...entry,
+                    name: resolvedName,
+                    city: resolvedCity,
+                    hasProfile: true,
+                    eventsArr: validEvents,
+                    eventsPlayed: eventsPlayed || validEvents.length,
+                    bestEventRp,
+                    seasonNpTot: seasonNpTot || weightedNpTot,
+                    weightedNpTot,
+                    weightedNpAuto,
+                    weightedNpDc,
+                    weightedNpEg,
+                    sd: Math.max(8, (0.7 * recentSd) + (0.3 * seasonSd)),
+                    worldRank: entry.worldRank ?? quickStats?.tot?.rank ?? 999999,
+                    hasBaseStats: true,
+                    hasRecencyWeight: true
+                });
+            }));
+            if (i + 4 < needDetails.length) await sleep(150);
+        }
+
+        // Attach event-specific RP if an event is selected
+        if (targetEventCode) {
+            teamNumbers.forEach(num => {
+                const entry = statsCache.get(num);
+                if (!entry) return;
+                const evObj = (entry.eventsArr || []).find(e => 
+                    e.eventCode === targetEventCode || e.code === targetEventCode || e.event?.code === targetEventCode
+                );
+                const parsedRp = parseFloat(evObj?.stats?.rp ?? evObj?.rp ?? evObj?.ranking?.rp ?? 0) || 0;
+                if (parsedRp > 0) entry.currentEventRp = parsedRp;
+            });
+        }
+    }
+
+    function normalCDF(z) {
+        const t = 1 / (1 + 0.2316419 * Math.abs(z));
+        const d = 0.3989423 * Math.exp(-z * z / 2);
+        const prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+        return z > 0 ? 1 - prob : prob;
+    }
+
+    // 3a. Analyze All Matches
+    analyzeBtn.onclick = async () => {
+        outputArea.innerHTML = "<div class='card'><h3>Match Projections & Results (Recency-Weighted Non-Penalty OPR)</h3><div id='list'></div></div>";
+        const list = document.getElementById('list');
+        await enrichEventTeams(eventTeamsList, currentEventCode);
+
+        let count = 0;
+        matches.forEach(m => {
+            const teamData = m.teams || [];
+            const red = teamData.filter(t => t.alliance?.toLowerCase() === 'red').map(t => t.teamNumber);
+            const blue = teamData.filter(t => t.alliance?.toLowerCase() === 'blue').map(t => t.teamNumber);
+
+            if (red.length === 0 && blue.length === 0) return;
+
+            const calcAlliance = (nums) => {
+                let d = { tot: 0, auto: 0, dc: 0, eg: 0, variance: 0 };
+                nums.forEach(n => {
+                    const s = statsCache.get(n);
+                    if (s) {
+                        d.tot += s.weightedNpTot || 0;
+                        d.auto += s.weightedNpAuto || 0;
+                        d.dc += s.weightedNpDc || 0;
+                        d.eg += s.weightedNpEg || 0;
+                        d.variance += Math.pow(s.sd || 18, 2);
+                    }
+                });
+                return d;
+            };
+
+            const rProj = calcAlliance(red);
+            const bProj = calcAlliance(blue);
+
+            const diff = rProj.tot - bProj.tot;
+            const combinedSd = Math.sqrt(rProj.variance + bProj.variance) || 20;
+            const redWinProb = Math.round(normalCDF(diff / combinedSd) * 100);
+            const blueWinProb = 100 - redWinProb;
+
+            const actualRed = m.scores?.red?.totalPoints ?? m.redScore ?? null;
+            const actualBlue = m.scores?.blue?.totalPoints ?? m.blueScore ?? null;
+            const isRecorded = actualRed !== null && actualBlue !== null && (actualRed > 0 || actualBlue > 0 || m.hasBeenPlayed);
+
+            const label = (n) => {
+                const entry = statsCache.get(n);
+                return `<b>${n} (${entry?.name || `Team ${n}`})</b>`;
+            };
+
+            const det = document.createElement('details');
+            det.className = isRecorded ? 'match-final' : 'match-projected';
+
+            const badgeHtml = isRecorded 
+                ? `<span class="badge badge-final">Final</span>` 
+                : `<span class="badge badge-projected">Projected</span>`;
+
+            const headerScoreHtml = isRecorded
+                ? `<span class="score-final">${actualRed} - ${actualBlue}</span> <span class="sub-stat" style="display:inline; margin-left:6px;">(Proj: ${rProj.tot.toFixed(0)} - ${bProj.tot.toFixed(0)})</span>`
+                : `<span class="score-projected">${rProj.tot.toFixed(0)} - ${bProj.tot.toFixed(0)}</span><span class="prob-pill">${redWinProb >= blueWinProb ? `Red ${redWinProb}%` : `Blue ${blueWinProb}%`}</span>`;
+
+            const rActNp = m.scores?.red?.totalPointsNp ?? actualRed;
+            const bActNp = m.scores?.blue?.totalPointsNp ?? actualBlue;
+            const rActAuto = m.scores?.red?.autoPoints ?? '-';
+            const bActAuto = m.scores?.blue?.autoPoints ?? '-';
+            const rActDc = m.scores?.red?.dcPoints ?? '-';
+            const bActDc = m.scores?.blue?.dcPoints ?? '-';
+            const rActEg = m.scores?.red?.egPoints ?? '-';
+            const bActEg = m.scores?.blue?.egPoints ?? '-';
+
+            let tableHtml = '';
+            if (isRecorded) {
+                tableHtml = `
+                    <table>
+                        <thead><tr><th>Metric</th><th>Red Alliance (Actual / Proj)</th><th>Blue Alliance (Actual / Proj)</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><b>Total Score</b></td>
+                                <td class="${actualRed > actualBlue ? 'win-indicator' : ''}">${actualRed} <span class="sub-stat">NP Actual: ${rActNp} | NP Proj: ${rProj.tot.toFixed(1)}</span></td>
+                                <td class="${actualBlue > actualRed ? 'win-indicator' : ''}">${actualBlue} <span class="sub-stat">NP Actual: ${bActNp} | NP Proj: ${bProj.tot.toFixed(1)}</span></td>
+                            </tr>
+                            <tr><td>Autonomous</td><td>${rActAuto} <span class="sub-stat">Proj: ${rProj.auto.toFixed(1)}</span></td><td>${bActAuto} <span class="sub-stat">Proj: ${bProj.auto.toFixed(1)}</span></td></tr>
+                            <tr><td>Tele-Op (DC)</td><td>${rActDc} <span class="sub-stat">Proj: ${rProj.dc.toFixed(1)}</span></td><td>${bActDc} <span class="sub-stat">Proj: ${bProj.dc.toFixed(1)}</span></td></tr>
+                            <tr><td>Endgame</td><td>${rActEg} <span class="sub-stat">Proj: ${rProj.eg.toFixed(1)}</span></td><td>${bActEg} <span class="sub-stat">Proj: ${bProj.eg.toFixed(1)}</span></td></tr>
+                        </tbody>
+                    </table>`;
+            } else {
+                tableHtml = `
+                    <table>
+                        <thead><tr><th>Metric (Recency-Weighted NP OPR)</th><th>Red Alliance (${redWinProb}% Win Prob)</th><th>Blue Alliance (${blueWinProb}% Win Prob)</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><b>Projected NP Score</b></td>
+                                <td class="${rProj.tot > bProj.tot ? 'proj-win-indicator' : ''}">${rProj.tot.toFixed(1)}</td>
+                                <td class="${bProj.tot > rProj.tot ? 'proj-win-indicator' : ''}">${bProj.tot.toFixed(1)}</td>
+                            </tr>
+                            <tr><td>Autonomous (NP)</td><td>${rProj.auto.toFixed(1)}</td><td>${bProj.auto.toFixed(1)}</td></tr>
+                            <tr><td>Tele-Op (NP)</td><td>${rProj.dc.toFixed(1)}</td><td>${bProj.dc.toFixed(1)}</td></tr>
+                            <tr><td>Endgame (NP)</td><td>${rProj.eg.toFixed(1)}</td><td>${bProj.eg.toFixed(1)}</td></tr>
+                        </tbody>
+                    </table>`;
+            }
+
+            det.innerHTML = `
+                <summary>
+                    <span>Match #${m.id || count + 1} ${badgeHtml}</span>
+                    <span><span class="red-val">${red.join(' & ')}</span> vs <span class="blue-val">${blue.join(' & ')}</span></span>
+                    <span>${headerScoreHtml}</span>
+                </summary>
+                <div style="padding:15px">
+                    <p style="font-size:13px; margin-top:0;"><b>Red:</b> ${red.map(label).join(', ')}</p>
+                    <p style="font-size:13px;"><b>Blue:</b> ${blue.map(label).join(', ')}</p>
+                    ${tableHtml}
+                </div>`;
+            list.appendChild(det);
+            count++;
+        });
+        stopStatusLoading(`Analysis complete for ${count} matches.`);
+    };
+
+    // 3b. Compare Event Teams
+    compareBtn.onclick = async () => {
+        outputArea.innerHTML = "<div class='card'><h3>Event Team Comparison</h3><div id='tableArea'></div></div>";
+        await enrichEventTeams(eventTeamsList, currentEventCode);
+
+        let raw = eventTeamsList.map(n => {
+            const d = statsCache.get(n);
+            return {
+                num: n,
+                name: d?.name || `Team ${n}`,
+                city: d?.city || '-',
+                avgRp: d?.currentEventRp || 0,
+                weightedNpTot: d?.weightedNpTot || 0,
+                seasonNpTot: d?.seasonNpTot || 0,
+                worldRank: d?.worldRank || 999999
+            };
+        });
+
+        const rpSorted = [...raw].sort((a, b) => {
+            if (b.avgRp !== a.avgRp) return b.avgRp - a.avgRp;
+            return b.weightedNpTot - a.weightedNpTot;
+        });
+
+        comparisonData = raw.map(t => ({
+            ...t,
+            meetRankOverall: rpSorted.findIndex(x => x.num === t.num) + 1
+        }));
+
+        currentSort = { key: 'meetRankOverall', asc: true };
+        renderComparisonTable('event');
+        stopStatusLoading("Event rankings generated based on Event RP and Weighted Non-Penalty OPR.");
+    };
+
+    // 3c. Compare All Region Teams (USMOKS)
+    compareRegionBtn.onclick = async () => {
+        outputArea.innerHTML = "<div class='card'><h3>Kansas / Missouri (USMOKS) Regional Leaderboard</h3><div id='tableArea'></div></div>";
+        setStatusLoading(`Fetching all ${REGION} teams and season analytics in bulk`);
+
+        let allRegionalTeams = await fetchTeamsGraphQL(REGION);
+
+        if (!allRegionalTeams || allRegionalTeams.length === 0) {
+            setStatusLoading(`Scanning ${seasonEvents.length} regional events for active teams`);
+            const regionalTeamSet = new Set();
+            for (let i = 0; i < seasonEvents.length; i += 4) {
+                const chunk = seasonEvents.slice(i, i + 4);
+                await Promise.all(chunk.map(async (ev) => {
+                    const tList = await fetchWithRetry(`${API_BASE}/events/${CURRENT_SEASON}/${ev.code}/teams`);
+                    if (Array.isArray(tList)) {
+                        tList.forEach(t => {
+                            const num = t.number || t.teamNumber;
+                            if (num) regionalTeamSet.add(num);
+                        });
+                    }
+                }));
+            }
+            allRegionalTeams = Array.from(regionalTeamSet);
+            await enrichEventTeams(allRegionalTeams);
+        }
+
+        let raw = allRegionalTeams.map(n => {
+            const d = statsCache.get(n);
+            return {
+                num: n,
+                name: d?.name || `Team ${n}`,
+                city: d?.city || '-',
+                eventsPlayed: d?.eventsPlayed || 0,
+                weightedNpTot: d?.weightedNpTot || d?.seasonNpTot || 0,
+                seasonNpTot: d?.seasonNpTot || 0,
+                worldRank: d?.worldRank || 999999
+            };
+        }).filter(t => t.eventsPlayed > 0 || t.seasonNpTot > 0 || t.worldRank < 999999);
+
+        const regionSorted = [...raw].sort((a, b) => {
+            if (Math.abs(b.weightedNpTot - a.weightedNpTot) > 0.01) {
+                return b.weightedNpTot - a.weightedNpTot;
+            }
+            return a.worldRank - b.worldRank;
+        });
+
+        comparisonData = raw.map(t => ({
+            ...t,
+            regionRank: regionSorted.findIndex(x => x.num === t.num) + 1
+        }));
+
+        currentSort = { key: 'regionRank', asc: true };
+        renderComparisonTable('region');
+        stopStatusLoading(`Regional comparison complete: ${comparisonData.length} active teams ranked across ${REGION}.`);
+    };
+
+    function renderComparisonTable(mode) {
+        comparisonData.sort((a, b) => {
+            let va = a[currentSort.key];
+            let vb = b[currentSort.key];
+            if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+            if (va < vb) return currentSort.asc ? -1 : 1;
+            if (va > vb) return currentSort.asc ? 1 : -1;
+            return 0;
+        });
+
+        const cols = mode === 'region' ? [
+            { label: 'Region Rank', key: 'regionRank' },
+            { label: 'Team #', key: 'num' },
+            { label: 'Name', key: 'name' },
+            { label: 'City', key: 'city' },
+            { label: 'Events', key: 'eventsPlayed' },
+            { label: 'NP OPR', key: 'weightedNpTot' },
+            { label: 'World Rank', key: 'worldRank' }
+        ] : [
+            { label: 'Meet Rank', key: 'meetRankOverall' },
+            { label: 'Event Avg RP', key: 'avgRp' },
+            { label: 'Team #', key: 'num' },
+            { label: 'Name', key: 'name' },
+            { label: 'City', key: 'city' },
+            { label: 'Weighted NP OPR', key: 'weightedNpTot' },
+            { label: 'Season NP OPR', key: 'seasonNpTot' },
+            { label: 'World Rank', key: 'worldRank' }
+        ];
+
+        let html = `<table><thead><tr>`;
+        cols.forEach(col => {
+            const cls = currentSort.key === col.key ? (currentSort.asc ? 'sort-asc' : 'sort-desc') : '';
+            html += `<th onclick="handleSort('${col.key}', '${mode}')" class="${cls}">${col.label}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+        
+        comparisonData.forEach(r => {
+            if (mode === 'region') {
+                html += `<tr>
+                    <td class="meet-rank-col">${r.regionRank}</td>
+                    <td><b>${r.num}</b></td>
+                    <td>${r.name}</td>
+                    <td>${r.city}</td>
+                    <td>${r.eventsPlayed}</td>
+                    <td><b>${r.weightedNpTot.toFixed(1)}</b></td>
+                    <td>${r.worldRank === 999999 ? '-' : r.worldRank}</td>
+                </tr>`;
+            } else {
+                html += `<tr>
+                    <td class="meet-rank-col">${r.meetRankOverall}</td>
+                    <td><b>${typeof r.avgRp === 'number' ? r.avgRp.toFixed(2) : r.avgRp}</b></td>
+                    <td><b>${r.num}</b></td>
+                    <td>${r.name}</td>
+                    <td>${r.city}</td>
+                    <td><b>${r.weightedNpTot.toFixed(1)}</b></td>
+                    <td>${r.seasonNpTot.toFixed(1)}</td>
+                    <td>${r.worldRank === 999999 ? '-' : r.worldRank}</td>
+                </tr>`;
+            }
+        });
+        html += `</tbody></table>`;
+        document.getElementById('tableArea').innerHTML = html;
+    }
+
+    window.handleSort = (key, mode) => {
+        if (currentSort.key === key) currentSort.asc = !currentSort.asc;
+        else { 
+            currentSort.key = key; 
+            currentSort.asc = (key === 'name' || key === 'city' || key === 'num' || key === 'meetRankOverall' || key === 'regionRank' || key === 'worldRank'); 
+        }
+        renderComparisonTable(mode);
+    };
+</script>
+</body>
+</html>
